@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Manager | Alexandra Tech Lab</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--primary), #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p { color: var(--text-muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 1rem;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .upload-zone input { display: none; }
+
+    .upload-zone svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-sm {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--card-hover);
+      color: var(--text);
+    }
+
+    .projects-list {
+      list-style: none;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .projects-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .projects-list li:hover { background: var(--card-hover); }
+    .projects-list li.active { background: var(--primary); }
+
+    .add-project {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .add-project input { flex: 1; }
+
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .file-card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .file-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .file-preview {
+      height: 140px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .file-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-preview .file-icon {
+      font-size: 3rem;
+    }
+
+    .file-info {
+      padding: 1rem;
+    }
+
+    .file-name {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      word-break: break-word;
+    }
+
+    .file-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .file-project {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .file-comment {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 0.75rem;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .file-actions .btn { flex: 1; justify-content: center; }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar select { max-width: 200px; }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--success);
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      display: none;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal.active { display: flex; }
+
+    .modal-content {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+    }
+
+    .modal-content h3 { margin-bottom: 1.5rem; }
+
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+    }
+
+    .shareable-url {
+      background: var(--bg);
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      color: var(--primary);
+      word-break: break-all;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+
+    .shareable-url:hover {
+      background: var(--card-hover);
+    }
+
+    .shareable-url .copy-icon {
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .project-url {
+      font-size: 0.65rem;
+      color: var(--primary);
+      background: var(--bg);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      margin-top: 0.25rem;
+      word-break: break-all;
+      cursor: pointer;
+    }
+
+    .project-url:hover { background: var(--card-hover); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>File Manager</h1>
+      <p>Upload, organize, and manage your files by project</p>
+    </header>
+
+    <div class="grid">
+      <aside>
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17,8 12,3 7,8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Upload File
+          </h2>
+
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" multiple>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17,8 12,3 7,8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p>Drag & drop files here</p>
+            <p style="font-size: 0.875rem; color: var(--text-muted);">or click to browse</p>
+          </div>
+
+          <div class="form-group">
+            <label>Assign to Project</label>
+            <select id="uploadProject">
+              <option value="">No Project</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Comment</label>
+            <textarea id="uploadComment" placeholder="Add a comment..."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            Projects
+          </h2>
+
+          <ul class="projects-list" id="projectsList">
+            <li data-id="" class="active">All Files</li>
+          </ul>
+
+          <div class="add-project">
+            <input type="text" id="newProjectName" placeholder="New project name">
+            <button class="btn btn-primary btn-sm" onclick="createProject()">+</button>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <div class="card">
+          <div class="filter-bar">
+            <h2 id="filesTitle" style="margin-right: auto;">All Files</h2>
+            <select id="filterProject" onchange="filterFiles()">
+              <option value="">All Projects</option>
+            </select>
+          </div>
+
+          <div class="files-grid" id="filesGrid">
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                <polyline points="13,2 13,9 20,9"/>
+              </svg>
+              <p>No files yet</p>
+              <p style="font-size: 0.875rem;">Upload files to get started</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">File uploaded successfully!</div>
+
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <h3>Edit File</h3>
+      <input type="hidden" id="editFileId">
+      <div class="form-group">
+        <label>Project</label>
+        <select id="editProject"></select>
+      </div>
+      <div class="form-group">
+        <label>Comment</label>
+        <textarea id="editComment" placeholder="Add a comment..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+    let projects = [];
+    let files = [];
+    let currentProject = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+      loadFiles();
+      setupUpload();
+    });
+
+    async function loadProjects() {
+      const res = await fetch(`${API}/api/projects`);
+      projects = await res.json();
+      renderProjects();
+      updateProjectSelects();
+    }
+
+    async function loadFiles(projectId = null) {
+      let url = `${API}/api/files`;
+      if (projectId) url += `?project_id=${projectId}`;
+      const res = await fetch(url);
+      files = await res.json();
+      renderFiles();
+    }
+
+    function renderProjects() {
+      const list = document.getElementById('projectsList');
+      list.innerHTML = `<li data-id="" class="${!currentProject ? 'active' : ''}" onclick="selectProject(null)">All Files</li>`;
+      projects.forEach(p => {
+        const projectUrl = `${window.location.origin}/project/${p.id}`;
+        list.innerHTML += `
+          <li data-id="${p.id}" class="${currentProject === p.id ? 'active' : ''}">
+            <div style="flex: 1;" onclick="selectProject('${p.id}')">
+              <span>${p.name}</span>
+              <div class="project-url" onclick="event.stopPropagation(); copyUrl('${projectUrl}')">${projectUrl}</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); deleteProject('${p.id}')">x</button>
+          </li>
+        `;
+      });
+    }
+
+    function updateProjectSelects() {
+      const selects = ['uploadProject', 'filterProject', 'editProject'];
+      selects.forEach(id => {
+        const select = document.getElementById(id);
+        const currentValue = select.value;
+        select.innerHTML = '<option value="">No Project</option>';
+        projects.forEach(p => {
+          select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+        });
+        select.value = currentValue;
+      });
+    }
+
+    function renderFiles() {
+      const grid = document.getElementById('filesGrid');
+      if (files.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+              <polyline points="13,2 13,9 20,9"/>
+            </svg>
+            <p>No files yet</p>
+            <p style="font-size: 0.875rem;">Upload files to get started</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = files.map(f => {
+        const isImage = f.mime_type?.startsWith('image/');
+        const preview = isImage
+          ? `<img src="/uploads/${f.filename}" alt="${f.original_name}">`
+          : `<span class="file-icon">${getFileIcon(f.mime_type)}</span>`;
+        const fileUrl = `${window.location.origin}/file/${f.id}`;
+        const directUrl = `${window.location.origin}/uploads/${f.filename}`;
+
+        return `
+          <div class="file-card">
+            <div class="file-preview">${preview}</div>
+            <div class="file-info">
+              <div class="file-name">${f.original_name}</div>
+              <div class="shareable-url" onclick="copyUrl('${fileUrl}')" title="Click to copy file page URL">
+                <span class="copy-icon">📋</span>
+                <span>${fileUrl}</span>
+              </div>
+              <div class="shareable-url" onclick="copyUrl('${directUrl}')" title="Click to copy direct file URL">
+                <span class="copy-icon">🔗</span>
+                <span>${directUrl}</span>
+              </div>
+              <div class="file-meta">
+                ${formatSize(f.size)} | ${formatDate(f.created_at)}
+              </div>
+              ${f.project_name ? `<span class="file-project">${f.project_name}</span>` : ''}
+              ${f.comment ? `<div class="file-comment">"${f.comment}"</div>` : ''}
+              <div class="file-actions">
+                <a href="/uploads/${f.filename}" download="${f.original_name}" class="btn btn-sm btn-ghost">Download</a>
+                <button class="btn btn-sm btn-ghost" onclick="editFile('${f.id}')">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteFile('${f.id}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectProject(id) {
+      currentProject = id;
+      const project = projects.find(p => p.id === id);
+      document.getElementById('filesTitle').textContent = project ? project.name : 'All Files';
+      document.getElementById('filterProject').value = id || '';
+      renderProjects();
+      loadFiles(id);
+    }
+
+    function filterFiles() {
+      const projectId = document.getElementById('filterProject').value;
+      selectProject(projectId || null);
+    }
+
+    async function createProject() {
+      const input = document.getElementById('newProjectName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      await fetch(`${API}/api/projects`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+
+      input.value = '';
+      loadProjects();
+      showToast('Project created!');
+    }
+
+    async function deleteProject(id) {
+      if (!confirm('Delete this project and all its files?')) return;
+      await fetch(`${API}/api/projects/${id}`, { method: 'DELETE' });
+      if (currentProject === id) selectProject(null);
+      loadProjects();
+      loadFiles(currentProject);
+      showToast('Project deleted');
+    }
+
+    function setupUpload() {
+      const zone = document.getElementById('uploadZone');
+      const input = document.getElementById('fileInput');
+
+      zone.addEventListener('click', () => input.click());
+
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+      });
+
+      input.addEventListener('change', () => handleFiles(input.files));
+    }
+
+    async function handleFiles(fileList) {
+      const projectId = document.getElementById('uploadProject').value;
+      const comment = document.getElementById('uploadComment').value;
+
+      for (const file of fileList) {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (projectId) formData.append('project_id', projectId);
+        if (comment) formData.append('comment', comment);
+
+        await fetch(`${API}/api/files`, {
+          method: 'POST',
+          body: formData
+        });
+      }
+
+      document.getElementById('uploadComment').value = '';
+      document.getElementById('fileInput').value = '';
+      loadFiles(currentProject);
+      showToast(`${fileList.length} file(s) uploaded!`);
+    }
+
+    function editFile(id) {
+      const file = files.find(f => f.id === id);
+      if (!file) return;
+
+      document.getElementById('editFileId').value = id;
+      document.getElementById('editProject').value = file.project_id || '';
+      document.getElementById('editComment').value = file.comment || '';
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('active');
+    }
+
+    async function saveEdit() {
+      const id = document.getElementById('editFileId').value;
+      const project_id = document.getElementById('editProject').value || null;
+      const comment = document.getElementById('editComment').value;
+
+      await fetch(`${API}/api/files/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project_id, comment })
+      });
+
+      closeModal();
+      loadFiles(currentProject);
+      showToast('File updated!');
+    }
+
+    async function deleteFile(id) {
+      if (!confirm('Delete this file?')) return;
+      await fetch(`${API}/api/files/${id}`, { method: 'DELETE' });
+      loadFiles(currentProject);
+      showToast('File deleted');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 3000);
+    }
+
+    function formatSize(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function formatDate(dateStr) {
+      return new Date(dateStr).toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric'
+      });
+    }
+
+    function getFileIcon(mimeType) {
+      if (!mimeType) return '📄';
+      if (mimeType.startsWith('image/')) return '🖼️';
+      if (mimeType.startsWith('video/')) return '🎬';
+      if (mimeType.startsWith('audio/')) return '🎵';
+      if (mimeType.includes('pdf')) return '📕';
+      if (mimeType.includes('word') || mimeType.includes('document')) return '📘';
+      if (mimeType.includes('sheet') || mimeType.includes('excel')) return '📊';
+      if (mimeType.includes('zip') || mimeType.includes('archive')) return '📦';
+      return '📄';
+    }
+
+    async function copyUrl(url) {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('URL copied to clipboard!');
+      } catch (err) {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = url;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        showToast('URL copied to clipboard!');
+      }
+    }
+
+    // Handle URL routing on page load
+    function handleRoute() {
+      const path = window.location.pathname;
+      const fileMatch = path.match(/^\/file\/(.+)$/);
+      const projectMatch = path.match(/^\/project\/(.+)$/);
+
+      if (fileMatch) {
+        const fileId = fileMatch[1];
+        // Highlight this file - load all files and scroll to it
+        fetch(`${API}/api/files/${fileId}`)
+          .then(res => res.json())
+          .then(file => {
+            if (file.project_id) {
+              selectProject(file.project_id);
+            }
+            showToast(`Viewing: ${file.original_name}`);
+          })
+          .catch(() => showToast('File not found'));
+      } else if (projectMatch) {
+        const projectId = projectMatch[1];
+        selectProject(projectId);
+      }
+    }
+
+    // Call handleRoute after initial load
+    setTimeout(handleRoute, 500);
+  </script>
+</body>
+</html>

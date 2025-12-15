@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  file-manager:
+    build: .
+    container_name: file-manager
+    restart: unless-stopped
+    ports:
+      - "3847:3847"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
